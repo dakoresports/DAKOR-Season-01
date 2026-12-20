@@ -1,0 +1,12 @@
+name = "dakor-season-01-registration"
+main = "index.js"
+compatibility_date = "2026-12-20"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dakor-season-01"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+ALLOWED_ORIGIN = "https://dakoresports.github.io"
+# Optional Google Sheets sync is configured with secrets, not here.
