@@ -4,7 +4,13 @@
 
   const data = window.DAKOR_DATA || {};
   const config = window.DAKOR_CONFIG || {};
-  const endpoint = String(config.REGISTRATION_API_URL || "").trim();
+
+  // Supports the current config.js property and the legacy property.
+  const endpoint = String(
+    config.registrationUrl ||
+    config.REGISTRATION_API_URL ||
+    ""
+  ).trim();
 
   /* ---------------------------------
      HELPER FUNCTIONS
@@ -22,7 +28,6 @@
 
   function setMessage(element, message, state = "info") {
     if (!element) return;
-
     element.textContent = message;
     element.dataset.state = state;
   }
@@ -132,7 +137,6 @@
 
   const modal = document.getElementById("posterModal");
   let posterTimer = null;
-  let posterOpenTimer = null;
 
   function closePoster() {
     if (!modal) return;
@@ -157,7 +161,7 @@
   }
 
   if (modal && shouldShowPoster) {
-    posterOpenTimer = window.setTimeout(() => {
+    window.setTimeout(() => {
       modal.classList.add("is-open");
       modal.setAttribute("aria-hidden", "false");
 
@@ -219,7 +223,6 @@
   window.addEventListener("message", event => {
     const result = event.data;
 
-    // Accept messages only from the registration iframe.
     if (
       !registrationFrame ||
       event.source !== registrationFrame.contentWindow ||
@@ -257,7 +260,6 @@
       event.preventDefault();
 
       if (registrationWaiting) return;
-
       if (!form.reportValidity()) return;
 
       if (!registrationFrame) {
@@ -309,7 +311,6 @@
       form.target = "registrationTarget";
 
       registrationWaiting = true;
-
       setRegistrationButton(true, "SUBMITTING...");
 
       setMessage(
@@ -368,7 +369,6 @@
         return;
       }
 
-      // Cancel the previous pending request, if any.
       if (activeStatusRequest) {
         activeStatusRequest.cancel();
       }
