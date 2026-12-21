@@ -4,7 +4,7 @@
 
   const data = window.DAKOR_DATA || {};
   const config = window.DAKOR_CONFIG || {};
-  const endpoint = config.REGISTRATION_API_URL || "";
+  const endpoint = String(config.REGISTRATION_API_URL || "").trim();
 
   /* ---------------------------------
      HELPER FUNCTIONS
@@ -20,15 +20,19 @@
     }[char]));
   }
 
-  function setMessage(element, message, state) {
+  function setMessage(element, message, state = "info") {
     if (!element) return;
 
     element.textContent = message;
-    element.dataset.state = state || "info";
+    element.dataset.state = state;
   }
 
   function isValidEndpoint() {
     return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(endpoint);
+  }
+
+  function getFormValue(formData, name) {
+    return String(formData.get(name) || "").trim();
   }
 
   /* ---------------------------------
@@ -72,9 +76,13 @@
 
   const leaderboardBody = document.getElementById("leaderboardBody");
 
-  if (leaderboardBody && data.leaderboard) {
-    if (data.leaderboard.length) {
-      leaderboardBody.innerHTML = data.leaderboard.map(item => `
+  if (leaderboardBody) {
+    const leaderboard = Array.isArray(data.leaderboard)
+      ? data.leaderboard
+      : [];
+
+    if (leaderboard.length) {
+      leaderboardBody.innerHTML = leaderboard.map(item => `
         <tr>
           <td>${escapeHtml(item.rank)}</td>
           <td>${escapeHtml(item.squad)}</td>
@@ -118,11 +126,13 @@
 
   /* ---------------------------------
      POSTER POPUP
+     Opens once per session.
      Automatically closes after 2 seconds.
   --------------------------------- */
 
   const modal = document.getElementById("posterModal");
   let posterTimer = null;
+  let posterOpenTimer = null;
 
   function closePoster() {
     if (!modal) return;
@@ -131,17 +141,31 @@
     modal.setAttribute("aria-hidden", "true");
 
     if (posterTimer) {
-      clearTimeout(posterTimer);
+      window.clearTimeout(posterTimer);
       posterTimer = null;
     }
   }
 
-  if (modal && !sessionStorage.getItem("dakorPosterSeen")) {
-    window.setTimeout(() => {
+  let shouldShowPoster = false;
+
+  if (modal) {
+    try {
+      shouldShowPoster = sessionStorage.getItem("dakorPosterSeen") !== "1";
+    } catch (error) {
+      shouldShowPoster = true;
+    }
+  }
+
+  if (modal && shouldShowPoster) {
+    posterOpenTimer = window.setTimeout(() => {
       modal.classList.add("is-open");
       modal.setAttribute("aria-hidden", "false");
 
-      sessionStorage.setItem("dakorPosterSeen", "1");
+      try {
+        sessionStorage.setItem("dakorPosterSeen", "1");
+      } catch (error) {
+        // Popup still works when session storage is unavailable.
+      }
 
       posterTimer = window.setTimeout(closePoster, 2000);
     }, 500);
@@ -154,7 +178,9 @@
   }
 
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closePoster();
+    if (event.key === "Escape") {
+      closePoster();
+    }
   });
 
   /* ---------------------------------
@@ -164,6 +190,10 @@
   const form = document.getElementById("registrationForm");
   const registrationMessage = document.getElementById("registrationMessage");
   const submitButton = document.getElementById("registrationSubmit");
+
+  const registrationFrame = document.querySelector(
+    'iframe[name="registrationTarget"]'
+  );
 
   let registrationWaiting = false;
   let registrationTimeout = null;
@@ -175,10 +205,24 @@
     submitButton.textContent = label;
   }
 
+  function resetRegistrationWaiting() {
+    registrationWaiting = false;
+
+    if (registrationTimeout) {
+      window.clearTimeout(registrationTimeout);
+      registrationTimeout = null;
+    }
+
+    setRegistrationButton(false, "SUBMIT REGISTRATION ↗");
+  }
+
   window.addEventListener("message", event => {
     const result = event.data;
 
+    // Accept messages only from the registration iframe.
     if (
+      !registrationFrame ||
+      event.source !== registrationFrame.contentWindow ||
       !registrationWaiting ||
       !result ||
       result.type !== "DAKOR_REGISTRATION_RESULT"
@@ -186,16 +230,9 @@
       return;
     }
 
-    registrationWaiting = false;
+    resetRegistrationWaiting();
 
-    if (registrationTimeout) {
-      clearTimeout(registrationTimeout);
-      registrationTimeout = null;
-    }
-
-    setRegistrationButton(false, "SUBMIT REGISTRATION ↗");
-
-    if (result.success) {
+    if (result.success && result.registrationId) {
       setMessage(
         registrationMessage,
         "Registration submitted successfully. Registration ID: " +
@@ -204,11 +241,12 @@
         "success"
       );
 
-      form.reset();
+      if (form) form.reset();
     } else {
       setMessage(
         registrationMessage,
-        result.message || "Registration could not be completed. Please try again.",
+        result.message ||
+          "Registration could not be completed. Please contact the DAKOR team.",
         "error"
       );
     }
@@ -218,7 +256,18 @@
     form.addEventListener("submit", event => {
       event.preventDefault();
 
-      if (!form.reportValidity() || registrationWaiting) return;
+      if (registrationWaiting) return;
+
+      if (!form.reportValidity()) return;
+
+      if (!registrationFrame) {
+        setMessage(
+          registrationMessage,
+          "Registration frame is missing. Please contact the DAKOR team.",
+          "error"
+        );
+        return;
+      }
 
       if (!isValidEndpoint()) {
         setMessage(
@@ -232,15 +281,15 @@
       const formData = new FormData(form);
 
       const payload = {
-        squadName: String(formData.get("squadName") || "").trim(),
-        captainName: String(formData.get("captainName") || "").trim(),
+        squadName: getFormValue(formData, "squadName"),
+        captainName: getFormValue(formData, "captainName"),
         phone: String(formData.get("phone") || "").replace(/\D/g, ""),
-        email: String(formData.get("email") || "").trim(),
+        email: getFormValue(formData, "email"),
         consent: formData.get("consent") === "on",
 
         players: [1, 2, 3, 4].map(index => ({
-          ign: String(formData.get(`player${index}Name`) || "").trim(),
-          uid: String(formData.get(`player${index}Uid`) || "").trim()
+          ign: getFormValue(formData, `player${index}Name`),
+          uid: getFormValue(formData, `player${index}Uid`)
         }))
       };
 
@@ -269,18 +318,27 @@
         "info"
       );
 
-      HTMLFormElement.prototype.submit.call(form);
+      try {
+        HTMLFormElement.prototype.submit.call(form);
+      } catch (error) {
+        resetRegistrationWaiting();
+
+        setMessage(
+          registrationMessage,
+          "Unable to submit registration. Please try again.",
+          "error"
+        );
+        return;
+      }
 
       registrationTimeout = window.setTimeout(() => {
         if (!registrationWaiting) return;
 
-        registrationWaiting = false;
-
-        setRegistrationButton(false, "SUBMIT REGISTRATION ↗");
+        resetRegistrationWaiting();
 
         setMessage(
           registrationMessage,
-          "No confirmation received. Please check with the DAKOR team before submitting again to avoid duplicate registration.",
+          "No confirmation received. Your registration may still have been received. Please check with the DAKOR team before submitting again to avoid duplicate registration.",
           "error"
         );
       }, 30000);
@@ -290,18 +348,18 @@
   /* ---------------------------------
      REGISTRATION STATUS CHECKER
      Google Sheets is the source of truth.
-     Uses JSONP to avoid cross-origin fetch issues.
+     Uses JSONP.
   --------------------------------- */
 
   const statusForm = document.getElementById("statusCheckForm");
   const statusMessage = document.getElementById("statusMessage");
+
   const statusButton = statusForm
     ? statusForm.querySelector('button[type="submit"]')
     : null;
 
   let statusRequestNumber = 0;
-  let activeStatusScript = null;
-  let statusTimeout = null;
+  let activeStatusRequest = null;
 
   function checkStatus(registrationId, phone) {
     return new Promise((resolve, reject) => {
@@ -310,48 +368,50 @@
         return;
       }
 
-      if (activeStatusScript) {
-        activeStatusScript.remove();
-        activeStatusScript = null;
-      }
-
-      if (statusTimeout) {
-        clearTimeout(statusTimeout);
-        statusTimeout = null;
+      // Cancel the previous pending request, if any.
+      if (activeStatusRequest) {
+        activeStatusRequest.cancel();
       }
 
       const callbackName =
-        "__dakorStatusCallback" + Date.now() + (++statusRequestNumber);
+        "__dakorStatusCallback" +
+        Date.now() +
+        (++statusRequestNumber);
 
       const script = document.createElement("script");
-      activeStatusScript = script;
-
-      const params = new URLSearchParams({
-        action: "check",
-        registrationId: registrationId,
-        phone: phone,
-        callback: callbackName
-      });
 
       let completed = false;
+      let timeoutId = null;
+
+      const request = {
+        cancel: () => {
+          cleanup();
+          reject(new Error("Status request was replaced. Please try again."));
+        }
+      };
+
+      activeStatusRequest = request;
 
       function cleanup() {
         if (completed) return;
 
         completed = true;
+
+        if (timeoutId) {
+          window.clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+
         script.remove();
 
-        if (window[callbackName]) {
+        try {
           delete window[callbackName];
+        } catch (error) {
+          window[callbackName] = undefined;
         }
 
-        if (statusTimeout) {
-          clearTimeout(statusTimeout);
-          statusTimeout = null;
-        }
-
-        if (activeStatusScript === script) {
-          activeStatusScript = null;
+        if (activeStatusRequest === request) {
+          activeStatusRequest = null;
         }
       }
 
@@ -374,9 +434,16 @@
         reject(new Error("Unable to connect to the registration service."));
       };
 
+      const params = new URLSearchParams({
+        action: "check",
+        registrationId,
+        phone,
+        callback: callbackName
+      });
+
       script.src = endpoint + "?" + params.toString();
 
-      statusTimeout = window.setTimeout(() => {
+      timeoutId = window.setTimeout(() => {
         cleanup();
         reject(new Error("Status request timed out. Please try again."));
       }, 15000);
@@ -391,25 +458,29 @@
     const presentations = {
       "PAYMENT PENDING": {
         title: "PAYMENT PENDING",
-        message: "Your squad details have been received. Payment verification is still pending.",
+        message:
+          "Your squad details have been received. Payment verification is still pending.",
         state: "pending"
       },
 
       "REGISTERED": {
         title: "OFFICIALLY REGISTERED",
-        message: "Your payment has been verified. Your squad is officially registered for DAKOR Season 01.",
+        message:
+          "Your payment has been verified. Your squad is officially registered for DAKOR Season 01.",
         state: "success"
       },
 
       "REJECTED": {
         title: "REGISTRATION REJECTED",
-        message: "Please contact the DAKOR team for further information.",
+        message:
+          "Please contact the DAKOR team for further information.",
         state: "error"
       },
 
       "CANCELLED": {
         title: "REGISTRATION CANCELLED",
-        message: "This registration has been cancelled. Please contact the DAKOR team if you need assistance.",
+        message:
+          "This registration has been cancelled. Please contact the DAKOR team if you need assistance.",
         state: "error"
       }
     };
@@ -461,9 +532,9 @@
 
         setMessage(
           statusMessage,
-          presentation.title + "\n" +
-          "Squad: " + result.squadName + "\n" +
-          presentation.message,
+          presentation.title +
+            "\nSquad: " + String(result.squadName || "Not available") +
+            "\n" + presentation.message,
           presentation.state
         );
 
