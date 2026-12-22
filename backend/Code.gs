@@ -28,40 +28,51 @@ const HEADERS = [
   'Admin Remarks'
 ];
 
+// GET: health check + JSONP status checker
 function doGet(e) {
   try {
-    const action = e && e.parameter ? e.parameter.action : '';
+    const p = (e && e.parameter) ? e.parameter : {};
+    let result;
 
-    if (action === 'status') {
-      return jsonOutput(checkStatus(e.parameter.id, e.parameter.phone));
+    if (p.action === 'status') {
+      result = checkStatus(p.id, p.phone);
+    } else {
+      result = {
+        success: true,
+        service: 'DAKOR Season 01 Registration API',
+        status: 'running'
+      };
     }
 
-    return jsonOutput({
-      success: true,
-      service: 'DAKOR Season 01 Registration API',
-      status: 'running'
-    });
+    return outputResponse(result, p.callback);
 
   } catch (error) {
-    return jsonOutput({
+    return outputResponse({
       success: false,
       message: error.message
-    });
+    }, e && e.parameter ? e.parameter.callback : '');
   }
 }
 
+// POST: accepts URL-encoded form data from website
 function doPost(e) {
   try {
-    const data = JSON.parse(e.postData.contents || '{}');
+    let data = {};
+
+    if (e && e.parameter && Object.keys(e.parameter).length) {
+      data = e.parameter;
+    } else if (e && e.postData && e.postData.contents) {
+      data = JSON.parse(e.postData.contents);
+    }
 
     if (data.action !== 'register') {
       throw new Error('Invalid action.');
     }
 
-    return jsonOutput(registerSquad(data));
+    return outputResponse(registerSquad(data));
 
   } catch (error) {
-    return jsonOutput({
+    return outputResponse({
       success: false,
       message: error.message
     });
@@ -100,7 +111,7 @@ function registerSquad(data) {
     'player4UID'
   ];
 
-  required.forEach(function (field) {
+  required.forEach(function(field) {
     if (!String(data[field] || '').trim()) {
       throw new Error('Missing required field: ' + field);
     }
@@ -126,16 +137,21 @@ function registerSquad(data) {
     const lastRow = sheet.getLastRow();
 
     if (lastRow >= 2) {
-      const existing = sheet.getRange(2, 1, lastRow - 1, 19).getValues();
+      const existing = sheet
+        .getRange(2, 1, lastRow - 1, HEADERS.length)
+        .getValues();
 
-      const duplicate = existing.some(function (row) {
-        return String(row[2]).trim().toLowerCase() ===
-          String(data.squadName).trim().toLowerCase() ||
+      const squadName = String(data.squadName).trim().toLowerCase();
+
+      const duplicate = existing.some(function(row) {
+        return String(row[2]).trim().toLowerCase() === squadName ||
           String(row[4]).replace(/\D/g, '') === phone;
       });
 
       if (duplicate) {
-        throw new Error('This squad name or captain mobile is already registered.');
+        throw new Error(
+          'This squad name or captain mobile is already registered.'
+        );
       }
     }
 
@@ -164,6 +180,7 @@ function registerSquad(data) {
     ];
 
     sheet.appendRow(row);
+    SpreadsheetApp.flush();
 
     return {
       success: true,
@@ -185,10 +202,14 @@ function generateRegistrationId(sheet) {
   if (lastRow >= 2) {
     const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
 
-    ids.forEach(function (item) {
+    ids.forEach(function(item) {
       const match = String(item[0]).match(/DAKOR-S1-(\d+)/);
+
       if (match) {
-        nextNumber = Math.max(nextNumber, Number(match[1]) + 1);
+        nextNumber = Math.max(
+          nextNumber,
+          Number(match[1]) + 1
+        );
       }
     });
   }
@@ -205,17 +226,24 @@ function checkStatus(id, phone) {
   const lastRow = sheet.getLastRow();
 
   if (lastRow < 2) {
-    return { success: false, message: 'No registrations found.' };
+    return {
+      success: false,
+      message: 'No registrations found.'
+    };
   }
 
-  const rows = sheet.getRange(2, 1, lastRow - 1, 19).getValues();
+  const rows = sheet
+    .getRange(2, 1, lastRow - 1, HEADERS.length)
+    .getValues();
+
   const normalizedPhone = String(phone).replace(/\D/g, '');
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
 
     if (
-      String(row[0]).trim().toUpperCase() === String(id).trim().toUpperCase() &&
+      String(row[0]).trim().toUpperCase() ===
+        String(id).trim().toUpperCase() &&
       String(row[4]).replace(/\D/g, '') === normalizedPhone
     ) {
       return {
@@ -235,13 +263,26 @@ function checkStatus(id, phone) {
   };
 }
 
-function jsonOutput(data) {
+// JSONP for GET requests; JSON for other responses
+function outputResponse(data, callback) {
+  const json = JSON.stringify(data);
+
+  if (callback) {
+    if (!/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) {
+      throw new Error('Invalid callback.');
+    }
+
+    return ContentService
+      .createTextOutput(callback + '(' + json + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+
   return ContentService
-    .createTextOutput(JSON.stringify(data))
+    .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// Run this function once manually to initialize the sheet.
+// Run once manually if the sheet needs initialization
 function setupDatabase() {
   const sheet = getSheet();
   Logger.log('Database ready: ' + sheet.getName());
