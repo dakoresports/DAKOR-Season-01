@@ -1,1 +1,4 @@
+DAKOR Season 01 Registration Database
+https://docs.google.com/spreadsheets/d/17ERftGqy8wla6Aq4Tn76NAM9pe8pfBWd_NV6EythFHw/edit
 
+The spreadsheet is online; it is not embedded in this ZIP. The Apps Script backend writes to the Registrations tab.
