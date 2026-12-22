@@ -1,1 +1,0 @@
-window.DAKOR_CONFIG={apiUrl:'https://script.google.com/macros/s/AKfycbxV3WRopu-P4HXciDp9LM3xYrVfyUcD9qJ0n8BmPsKW3hbk22AE_pZd64h8h02HiX5QsQ/exec',registrationDeadline:'2027-01-15T00:00:00+05:30',databaseUrl:'https://docs.google.com/spreadsheets/d/17ERftGqy8wla6Aq4Tn76NAM9pe8pfBWd_NV6EythFHw/edit'};
