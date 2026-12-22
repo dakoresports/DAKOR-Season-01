@@ -1,3 +1,0 @@
-UPLOAD ALL CONTENTS OF THIS FOLDER TO THE ROOT OF THE GITHUB REPOSITORY.
-Do not upload this parent folder as a nested directory.
-Keep the assets folder and all three WebP image files.
