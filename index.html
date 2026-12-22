@@ -1,23 +1,24 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08090d">
-  <meta name="description" content="DAKOR Free Fire Tournament Season 01. Compete for a ₹10,000 prize pool.">
-  <title>DAKOR — Free Fire Tournament Season 01</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08090d">
+<meta name="description" content="DAKOR Free Fire Tournament Season 01. ₹10,000 prize pool. Three-stage championship.">
+<title>DAKOR — Free Fire Tournament Season 01</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
 <header class="topbar">
   <a class="brand" href="#home">
-    <img src="assets/dakor-official-logo.webp" alt="DAKOR">
+    <img src="assets/dakor-official-logo.webp" alt="DAKOR Esports Championship">
   </a>
 
   <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation">☰</button>
@@ -25,21 +26,22 @@
   <nav id="nav">
     <a href="#prizes">PRIZE POOL</a>
     <a href="#format">TOURNAMENT</a>
-    <a href="#rounds">ROUNDS</a>
+    <a href="#scoring">SCORING</a>
     <a href="#payment">PAYMENT</a>
-    <a href="#community">MORE UPDATES</a>
+    <a href="#community">COMMUNITY</a>
     <a class="nav-register" href="https://forms.gle/vL8HYtRvsW2AZsU27" target="_blank" rel="noopener">REGISTER ↗</a>
   </nav>
 </header>
 
 <main id="home">
 
+<!-- HERO -->
 <section class="hero">
   <div class="hero-shade"></div>
 
   <div class="hero-content">
     <div class="game-mark">
-      <img src="assets/free-fire-india-user-supplied.webp" alt="Free Fire">
+      <img src="assets/free-fire-india-user-supplied.webp" alt="Free Fire India">
     </div>
 
     <p class="eyebrow">A COMMUNITY ESPORTS EVENT</p>
@@ -57,7 +59,7 @@
 
     <div class="timer-wrap">
       <p>REGISTRATION CLOSES IN</p>
-      <div class="timer">
+      <div class="timer" aria-label="Registration countdown">
         <div><b id="days">--</b><small>DAYS</small></div>
         <i>:</i>
         <div><b id="hours">--</b><small>HOURS</small></div>
@@ -120,13 +122,13 @@
   <p class="prize-note">A total of ₹10,000 across the championship awards.</p>
 </section>
 
-<!-- TOURNAMENT OVERVIEW -->
+<!-- TOURNAMENT FORMAT -->
 <section class="section format-section" id="format">
   <p class="kicker">02 / THE CHAMPIONSHIP</p>
 
   <div class="section-title">
     <h2>YOUR SQUAD.<br><em>YOUR LEGACY.</em></h2>
-    <p>Bring your best four. Compete for the crown.</p>
+    <p>Three stages. One championship. One crown.</p>
   </div>
 
   <div class="facts">
@@ -135,10 +137,78 @@
     <div><b>INDIA</b><span>ONLINE TOURNAMENT</span></div>
   </div>
 
+  <!-- ROUND 01 -->
+  <div class="round-card">
+    <p class="round-label">STAGE 01</p>
+    <h3>QUALIFIER ROUND</h3>
+    <p class="round-subtitle">THE ROAD TO THE SEMI-FINALS</p>
+
+    <ul>
+      <li>Every registered squad will play <strong>3 matches</strong>.</li>
+      <li>Squad rankings will be determined by the total points earned across all three matches.</li>
+      <li>The highest-ranked squads will qualify for the Semi-Final Round.</li>
+    </ul>
+
+    <div class="round-highlight">
+      <strong>3 MATCHES</strong>
+      <span>PER SQUAD</span>
+    </div>
+  </div>
+
+  <!-- ROUND 02 -->
+  <div class="round-card">
+    <p class="round-label">STAGE 02</p>
+    <h3>SEMI-FINAL ROUND</h3>
+    <p class="round-subtitle">THE FINAL 12 ARE DECIDED</p>
+
+    <ul>
+      <li>Qualified squads from the Qualifier Round will compete in the Semi-Finals.</li>
+      <li>The number of squads participating in this stage may vary.</li>
+      <li>Squads will be evaluated based on their performance and points.</li>
+      <li><strong>12 squads will be selected</strong> from this stage to advance to the Grand Finale.</li>
+    </ul>
+
+    <div class="round-highlight">
+      <strong>TOP 12 SQUADS</strong>
+      <span>QUALIFY FOR THE GRAND FINALE</span>
+    </div>
+  </div>
+
+  <!-- ROUND 03 -->
+  <div class="round-card">
+    <p class="round-label">STAGE 03</p>
+    <h3>GRAND FINALE</h3>
+    <p class="round-subtitle">ONLY THE BEST 12</p>
+
+    <ul>
+      <li>The <strong>12 selected squads</strong> from the Semi-Final Round will compete in the Grand Finale.</li>
+      <li>Final standings will be determined using the official tournament scoring system.</li>
+      <li>The squad with the highest final score will be crowned the DAKOR Season 01 Champion.</li>
+    </ul>
+
+    <div class="round-highlight">
+      <strong>12 FINALIST SQUADS</strong>
+      <span>ONE CHAMPION</span>
+    </div>
+  </div>
+
+  <p class="format-note">
+    Match schedules, room details and stage-specific instructions will be communicated to qualified squads through the official DAKOR channels.
+  </p>
+
   <div class="schedule">
-    <div><small>REGISTRATION CLOSES</small><b>14 JANUARY 2027</b></div>
-    <div><small>TOURNAMENT STARTS</small><b>17 JANUARY 2027</b></div>
-    <div><small>GRAND FINALE</small><b>24 JANUARY 2027</b></div>
+    <div>
+      <small>REGISTRATION CLOSES</small>
+      <b>14 JANUARY 2027</b>
+    </div>
+    <div>
+      <small>TOURNAMENT STARTS</small>
+      <b>17 JANUARY 2027</b>
+    </div>
+    <div>
+      <small>GRAND FINALE</small>
+      <b>24 JANUARY 2027</b>
+    </div>
   </div>
 
   <a class="outline-cta" href="https://forms.gle/vL8HYtRvsW2AZsU27" target="_blank" rel="noopener">
@@ -146,79 +216,67 @@
   </a>
 </section>
 
-<!-- TOURNAMENT ROUNDS -->
-<section class="section rounds-section" id="rounds">
-  <p class="kicker">03 / THE ROAD TO THE CROWN</p>
+<!-- SCORING SYSTEM -->
+<section class="section scoring-section" id="scoring">
+  <p class="kicker">03 / OFFICIAL RULES</p>
 
   <div class="section-title">
-    <h2>THREE STAGES.<br><em>ONE CHAMPION.</em></h2>
-    <p>Every match matters. Earn your place in the championship.</p>
+    <h2>EVERY POINT<br><em>COUNTS.</em></h2>
+    <p>Official DAKOR Season 01 scoring system.</p>
   </div>
 
-  <div class="rounds-list">
-
-    <article class="round-row">
-      <div class="round-number">01</div>
-      <div class="round-copy">
-        <p>STAGE ONE</p>
-        <h3>QUALIFIER ROUND</h3>
-        <span>
-          All registered and verified squads compete for qualification.
-          Performance and match results determine who advances to the next stage.
-        </span>
-      </div>
-      <div class="round-meta">
-        <b>QUALIFICATION</b>
-        <small>ROAD TO THE FINALS</small>
-      </div>
+  <div class="scoring-grid">
+    <article class="score-card">
+      <span class="score-icon">✕</span>
+      <small>PER ELIMINATION</small>
+      <strong>+2</strong>
+      <span>POINTS PER KILL</span>
     </article>
 
-    <article class="round-row">
-      <div class="round-number">02</div>
-      <div class="round-copy">
-        <p>STAGE TWO</p>
-        <h3>FINAL ROUND</h3>
-        <span>
-          Qualified squads face each other in the final stage.
-          Only the strongest performances secure a place in the Grand Finale.
-        </span>
-      </div>
-      <div class="round-meta">
-        <b>FINALISTS</b>
-        <small>THE LAST BATTLE</small>
-      </div>
+    <article class="score-card">
+      <span class="score-icon">♛</span>
+      <small>MATCH VICTORY</small>
+      <strong>+5</strong>
+      <span>POINTS PER BOOYAH</span>
     </article>
-
-    <article class="round-row grand-round">
-      <div class="round-number">03</div>
-      <div class="round-copy">
-        <p>THE LAST STAGE</p>
-        <h3>GRAND FINALE</h3>
-        <span>
-          The qualified finalists compete for the championship title
-          and the DAKOR Season 01 prize pool.
-        </span>
-      </div>
-      <div class="round-meta">
-        <b>THE CROWN</b>
-        <small>CHAMPIONSHIP DAY · 24 JAN 2027</small>
-      </div>
-    </article>
-
   </div>
 
-  <div class="scoring-strip">
-    <span>SCORING SYSTEM</span>
-    <strong>PLACEMENT POINTS</strong>
-    <b>+</b>
-    <strong>KILL POINTS</strong>
-    <small>Official match scoring and qualification details will be communicated to registered squads.</small>
+  <div class="tiebreaker-card">
+    <p class="round-label">TIEBREAKER RULE</p>
+    <h3>BOOYAH COUNT DECIDES</h3>
+    <p>
+      If two or more squads finish with the same total points,
+      the squad with the higher number of Booyahs will be ranked higher.
+    </p>
+
+    <div class="tie-example">
+      <div>
+        <small>SQUAD A</small>
+        <strong>20 POINTS</strong>
+        <span>1 BOOYAH</span>
+      </div>
+
+      <div class="tie-vs">VS</div>
+
+      <div>
+        <small>SQUAD B</small>
+        <strong>20 POINTS</strong>
+        <span>0 BOOYAH</span>
+      </div>
+    </div>
+
+    <p class="tie-result">SQUAD A RANKS HIGHER</p>
   </div>
+
+  <p class="format-note">
+    Total points are calculated using kills and Booyah points.
+    Booyah count is also used as the tiebreaker when squads have equal total points.
+  </p>
 </section>
 
-<!-- POSTER -->
+<!-- OFFICIAL POSTER -->
 <section class="poster-section">
-  <img src="assets/dakor-official-poster.webp" alt="DAKOR Season 01 tournament poster">
+  <img src="assets/dakor-official-poster.webp" alt="DAKOR Season 01 official tournament poster">
 </section>
 
 <!-- COMMUNITY -->
@@ -237,26 +295,28 @@
 
 <!-- PAYMENT -->
 <section class="payment-section" id="payment">
-  <p class="kicker">04 / PAYMENT INFORMATION</p>
+  <p class="kicker">04 / ENTRY PAYMENT</p>
 
   <div class="payment-grid">
     <div>
-      <h2>COMPLETE<br><em>YOUR ENTRY.</em></h2>
+      <h2>SECURE<br><em>YOUR SLOT.</em></h2>
+      <p>Squad entry fee</p>
+      <strong class="fee">₹300</strong>
 
       <p class="payment-copy">
-        Use the QR code to complete your squad payment.
-        Keep your transaction reference available while filling out
-        the registration form.
+        Complete your squad registration and follow the payment
+        instructions provided in the registration process.
+        Keep your transaction reference ready for verification.
       </p>
 
-      <a class="outline-cta" href="https://forms.gle/vL8HYtRvsW2AZsU27" target="_blank" rel="noopener">
-        OPEN REGISTRATION FORM ↗
+      <a class="cta" href="https://forms.gle/vL8HYtRvsW2AZsU27" target="_blank" rel="noopener">
+        GO TO REGISTRATION ↗
       </a>
     </div>
 
     <div class="qr-wrap">
-      <img src="assets/dakor-payment-qr.webp" alt="DAKOR payment QR code">
-      <span>SCAN WITH ANY UPI APP</span>
+      <img src="assets/dakor-payment-qr.webp" alt="DAKOR Google Pay payment QR code">
+      <span>OFFICIAL PAYMENT QR</span>
     </div>
   </div>
 </section>
@@ -266,7 +326,7 @@
   <p>IMPORTANT</p>
   <h2>PLAY FAIR.<br>KNOW THE RULES.</h2>
   <a href="legal/DAKOR-Season-01-Terms-and-Conditions.pdf" target="_blank" rel="noopener">
-    READ TERMS & CONDITIONS ↗
+    READ TERMS &amp; CONDITIONS ↗
   </a>
 </section>
 
@@ -276,10 +336,11 @@
   <img src="assets/dakor-official-logo.webp" alt="DAKOR">
   <p>BEYOND THE LIMITS.</p>
   <small>© 2027 DAKOR TOURNAMENT · SEASON 01</small>
-  <small class="independent">Independent community esports event. Not affiliated with or endorsed by Garena.</small>
+  <small class="independent">
+    Independent community esports event. Not affiliated with or endorsed by Garena.
+  </small>
 </footer>
 
-<!-- TWO-SECOND POSTER POPUP -->
 <div class="poster-pop" id="posterPop" aria-hidden="true">
   <button id="closePoster" aria-label="Close poster">×</button>
   <img src="assets/dakor-official-poster.webp" alt="DAKOR Season 01 tournament poster">
