@@ -1,18 +1,72 @@
+
 (() => {
   const deadline = new Date('2027-01-15T00:00:00+05:30').getTime();
-  const fields = ['days','hours','minutes','seconds'];
-  function tick(){
-    let remaining = Math.max(0, deadline - Date.now());
-    const values = [Math.floor(remaining/86400000),Math.floor((remaining%86400000)/3600000),Math.floor((remaining%3600000)/60000),Math.floor((remaining%60000)/1000)];
-    fields.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=String(values[i]).padStart(2,'0');});
-    if(remaining===0){document.querySelectorAll('a[href*="forms.gle"]').forEach(a=>{a.classList.add('closed');a.setAttribute('aria-disabled','true');a.addEventListener('click',e=>{e.preventDefault();alert('Registration is closed.');});});}
+  const fields = ['days', 'hours', 'minutes', 'seconds'];
+
+  function tick() {
+    const remaining = Math.max(0, deadline - Date.now());
+
+    const values = [
+      Math.floor(remaining / 86400000),
+      Math.floor((remaining % 86400000) / 3600000),
+      Math.floor((remaining % 3600000) / 60000),
+      Math.floor((remaining % 60000) / 1000)
+    ];
+
+    fields.forEach((id, index) => {
+      const element = document.getElementById(id);
+      if (element) {
+        element.textContent = String(values[index]).padStart(2, '0');
+      }
+    });
+
+    if (remaining === 0) {
+      document.querySelectorAll('a[href*="forms.gle"]').forEach(link => {
+        link.classList.add('closed');
+        link.setAttribute('aria-disabled', 'true');
+
+        link.addEventListener('click', event => {
+          event.preventDefault();
+          alert('Registration is closed.');
+        });
+      });
+    }
   }
-  tick();setInterval(tick,1000);
-  const menu=document.getElementById('menuBtn'),nav=document.getElementById('nav');
-  menu?.addEventListener('click',()=>nav.classList.toggle('open'));
-  nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
-  const pop=document.getElementById('posterPop'),close=document.getElementById('closePoster');
-  function hidePoster(){pop?.classList.remove('show');pop?.setAttribute('aria-hidden','true');}
-  if(pop){setTimeout(()=>{pop.classList.add('show');pop.setAttribute('aria-hidden','false');setTimeout(hidePoster,2000);},700);}
-  close?.addEventListener('click',hidePoster);
+
+  tick();
+  setInterval(tick, 1000);
+
+  // Mobile navigation
+  const menu = document.getElementById('menuBtn');
+  const nav = document.getElementById('nav');
+
+  menu?.addEventListener('click', () => {
+    nav.classList.toggle('open');
+  });
+
+  nav?.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      nav.classList.remove('open');
+    });
+  });
+
+  // Official poster popup
+  const popup = document.getElementById('posterPop');
+  const closeButton = document.getElementById('closePoster');
+
+  function hidePoster() {
+    popup?.classList.remove('show');
+    popup?.setAttribute('aria-hidden', 'true');
+  }
+
+  if (popup) {
+    setTimeout(() => {
+      popup.classList.add('show');
+      popup.setAttribute('aria-hidden', 'false');
+
+      setTimeout(hidePoster, 2000);
+    }, 700);
+  }
+
+  closeButton?.addEventListener('click', hidePoster);
 })();
