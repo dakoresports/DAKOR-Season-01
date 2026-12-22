@@ -1,13 +1,293 @@
-/** DAKOR Season 01 Registration API
- * Bind this project to the DAKOR_SEASON_01_REGISTRATIONS spreadsheet.
- * Deploy as Web App: Execute as Me; Who has access: Anyone.
- */
-const SPREADSHEET_ID = '17ERftGqy8wla6Aq4Tn76NAM9pe8pfBWd_NV6EythFHw';
-const SHEET_NAME = 'Registrations';
-const HEADERS = ['Registration ID','Timestamp','Squad Name','Captain Name','Captain Mobile','Captain Email','Player 1 IGN','Player 1 UID','Player 2 IGN','Player 2 UID','Player 3 IGN','Player 3 UID','Player 4 IGN','Player 4 UID','Transaction Reference','Payment Status','Registration Status'];
-function sheet_(){ const ss=SpreadsheetApp.openById(SPREADSHEET_ID); let sh=ss.getSheetByName(SHEET_NAME); if(!sh) sh=ss.insertSheet(SHEET_NAME); if(sh.getLastRow()===0) sh.appendRow(HEADERS); return sh; }
-function json_(obj, callback){ const body=JSON.stringify(obj); if(callback && /^[A-Za-z_$][\w$]*$/.test(callback)) return ContentService.createTextOutput(callback+'('+body+');').setMimeType(ContentService.MimeType.JAVASCRIPT); return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON); }
-function doGet(e){ const p=(e&&e.parameter)||{}; if(p.action==='status') return json_(getStatus_(p.id,p.phone),p.callback); return json_({success:true,service:'DAKOR Season 01 Registration API',status:'running',sheet:SHEET_NAME}); }
-function doPost(e){ try { let p={}; if(e && e.postData && e.postData.contents){ try { p=JSON.parse(e.postData.contents); } catch(_) { p=e.parameter||{}; if(p.payload){try{p=JSON.parse(p.payload)}catch(__){}} } } else p=(e&&e.parameter)||{}; if(p.action!=='register') return json_({success:false,message:'Invalid action'}); const required=['squadName','captainName','captainMobile','captainEmail','player1IGN','player1UID','player2IGN','player2UID','player3IGN','player3UID','player4IGN','player4UID']; for(const k of required){if(!String(p[k]||'').trim()) return json_({success:false,message:'Missing field: '+k});} const mobile=String(p.captainMobile).replace(/\D/g,''); if(!/^\d{10}$/.test(mobile)) return json_({success:false,message:'Invalid captain mobile'}); if(Date.now()>=new Date('2027-01-15T00:00:00+05:30').getTime()) return json_({success:false,message:'Registrations are closed'}); const lock=LockService.getScriptLock(); lock.waitLock(20000); try { const sh=sheet_(); const rows=sh.getDataRange().getValues(); for(let i=1;i<rows.length;i++){ if(String(rows[i][4]).replace(/\D/g,'')===mobile && String(rows[i][2]).trim().toLowerCase()===String(p.squadName).trim().toLowerCase()) return json_({success:false,message:'This squad is already registered with this captain mobile.'}); } const id='DAKOR-S1-'+String(Math.max(0,rows.length-1)+1).padStart(3,'0'); sh.appendRow([id,new Date(),p.squadName,p.captainName,mobile,p.captainEmail,p.player1IGN,p.player1UID,p.player2IGN,p.player2UID,p.player3IGN,p.player3UID,p.player4IGN,p.player4UID,p.transactionId||'','PAYMENT PENDING','SUBMITTED']); return json_({success:true,registrationId:id,paymentStatus:'PAYMENT PENDING',registrationStatus:'SUBMITTED'}); } finally {lock.releaseLock();} } catch(err){ return json_({success:false,message:String(err)}); } }
-function getStatus_(id,phone){ const sh=sheet_(); const rows=sh.getDataRange().getValues(); const mobile=String(phone||'').replace(/\D/g,''); for(let i=1;i<rows.length;i++){ if(String(rows[i][0]).trim()===String(id||'').trim() && String(rows[i][4]).replace(/\D/g,'')===mobile) return {success:true,registrationId:rows[i][0],squadName:rows[i][2],paymentStatus:rows[i][15],registrationStatus:rows[i][16]}; } return {success:false,message:'Registration not found. Check the ID and captain mobile number.'}; }
-function setupDatabase(){ const sh=sheet_(); sh.setFrozenRows(1); sh.getRange(1,1,1,HEADERS.length).setFontWeight('bold'); return 'Database ready: '+sh.getName(); }
+
+const CONFIG = {
+  SPREADSHEET_ID: '17ERftGqy8wla6Aq4Tn76NAM9pe8pfBWd_NV6EythFHw',
+  SHEET_NAME: 'Registrations',
+  ENTRY_FEE: 300,
+  ID_PREFIX: 'DAKOR-S1-'
+};
+
+const HEADERS = [
+  'Registration ID',
+  'Registration Date',
+  'Squad Name',
+  'Captain Name',
+  'Captain Mobile',
+  'Captain Email',
+  'Player 1 IGN',
+  'Player 1 UID',
+  'Player 2 IGN',
+  'Player 2 UID',
+  'Player 3 IGN',
+  'Player 3 UID',
+  'Player 4 IGN',
+  'Player 4 UID',
+  'Payment Amount',
+  'Payment Status',
+  'Registration Status',
+  'Transaction ID',
+  'Admin Remarks'
+];
+
+function doGet(e) {
+  try {
+    const params = e && e.parameter ? e.parameter : {};
+    const action = params.action || '';
+    const callback = params.callback || '';
+
+    let result;
+
+    if (action === 'status') {
+      result = checkStatus(params.id, params.phone);
+    } else {
+      result = {
+        success: true,
+        service: 'DAKOR Season 01 Registration API',
+        status: 'running'
+      };
+    }
+
+    return jsonOutput(result, callback);
+
+  } catch (error) {
+    return jsonOutput({
+      success: false,
+      message: error.message
+    }, e && e.parameter ? e.parameter.callback : '');
+  }
+}
+
+function doPost(e) {
+  try {
+    const data = e && e.parameter ? e.parameter : {};
+
+    if (!data.action && e && e.postData && e.postData.contents) {
+      const parsed = JSON.parse(e.postData.contents);
+      Object.assign(data, parsed);
+    }
+
+    if (data.action !== 'register') {
+      throw new Error('Invalid action.');
+    }
+
+    return jsonOutput(registerSquad(data));
+
+  } catch (error) {
+    return jsonOutput({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+function getSheet() {
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = ss.getSheetByName(CONFIG.SHEET_NAME);
+
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.SHEET_NAME);
+  }
+
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length)
+      .setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+
+  return sheet;
+}
+
+function registerSquad(data) {
+  const required = [
+    'squadName',
+    'captainName',
+    'captainMobile',
+    'captainEmail',
+    'player1IGN',
+    'player1UID',
+    'player2IGN',
+    'player2UID',
+    'player3IGN',
+    'player3UID',
+    'player4IGN',
+    'player4UID'
+  ];
+
+  required.forEach(function(field) {
+    if (!String(data[field] || '').trim()) {
+      throw new Error('Missing required field: ' + field);
+    }
+  });
+
+  const phone = String(data.captainMobile)
+    .replace(/\D/g, '');
+
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    throw new Error('Enter a valid 10-digit captain mobile number.');
+  }
+
+  const email = String(data.captainEmail).trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Enter a valid email address.');
+  }
+
+  const sheet = getSheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+
+  try {
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow >= 2) {
+      const existing = sheet
+        .getRange(2, 1, lastRow - 1, 19)
+        .getValues();
+
+      const duplicate = existing.some(function(row) {
+        return String(row[2]).trim().toLowerCase() ===
+          String(data.squadName).trim().toLowerCase() ||
+          String(row[4]).replace(/\D/g, '') === phone;
+      });
+
+      if (duplicate) {
+        throw new Error(
+          'This squad name or captain mobile is already registered.'
+        );
+      }
+    }
+
+    const registrationId = generateRegistrationId(sheet);
+
+    const row = [
+      registrationId,
+      new Date(),
+      String(data.squadName).trim(),
+      String(data.captainName).trim(),
+      phone,
+      email,
+      String(data.player1IGN).trim(),
+      String(data.player1UID).trim(),
+      String(data.player2IGN).trim(),
+      String(data.player2UID).trim(),
+      String(data.player3IGN).trim(),
+      String(data.player3UID).trim(),
+      String(data.player4IGN).trim(),
+      String(data.player4UID).trim(),
+      CONFIG.ENTRY_FEE,
+      'PAYMENT PENDING',
+      'PENDING',
+      String(data.transactionId || '').trim(),
+      ''
+    ];
+
+    sheet.appendRow(row);
+
+    return {
+      success: true,
+      registrationId: registrationId,
+      paymentStatus: 'PAYMENT PENDING',
+      registrationStatus: 'PENDING',
+      message: 'Registration submitted successfully.'
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function generateRegistrationId(sheet) {
+  const lastRow = sheet.getLastRow();
+  let nextNumber = 1;
+
+  if (lastRow >= 2) {
+    const ids = sheet
+      .getRange(2, 1, lastRow - 1, 1)
+      .getValues();
+
+    ids.forEach(function(item) {
+      const match = String(item[0])
+        .match(/DAKOR-S1-(\d+)/);
+
+      if (match) {
+        nextNumber = Math.max(
+          nextNumber,
+          Number(match[1]) + 1
+        );
+      }
+    });
+  }
+
+  return CONFIG.ID_PREFIX +
+    String(nextNumber).padStart(3, '0');
+}
+
+function checkStatus(id, phone) {
+  if (!id || !phone) {
+    throw new Error(
+      'Registration ID and captain mobile are required.'
+    );
+  }
+
+  const sheet = getSheet();
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow < 2) {
+    return {
+      success: false,
+      message: 'No registrations found.'
+    };
+  }
+
+  const rows = sheet
+    .getRange(2, 1, lastRow - 1, 19)
+    .getValues();
+
+  const normalizedPhone = String(phone).replace(/\D/g, '');
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+
+    if (
+      String(row[0]).trim().toUpperCase() ===
+        String(id).trim().toUpperCase() &&
+      String(row[4]).replace(/\D/g, '') === normalizedPhone
+    ) {
+      return {
+        success: true,
+        registrationId: row[0],
+        squadName: row[2],
+        paymentStatus: row[15],
+        registrationStatus: row[16],
+        remarks: row[18] || ''
+      };
+    }
+  }
+
+  return {
+    success: false,
+    message: 'Registration not found. Check your details.'
+  };
+}
+
+function jsonOutput(data, callback) {
+  const json = JSON.stringify(data);
+
+  if (callback) {
+    if (!/^[a-zA-Z_$][0-9a-zA-Z_$]*$/.test(callback)) {
+      throw new Error('Invalid callback name.');
+    }
+
+    return ContentService
+      .createTextOutput(callback + '(' + json + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+
+  return ContentService
+    .createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function setupDatabase() {
+  const sheet = getSheet();
+  Logger.log('Database ready: ' + sheet.getName());
+}
