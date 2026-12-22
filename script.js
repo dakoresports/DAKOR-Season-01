@@ -1,12 +1,66 @@
 
 (() => {
-  // Registration deadline: 14 January 2027, 11:59 PM IST
-  const deadline = new Date("2027-01-15T00:00:00+05:30").getTime();
+  "use strict";
 
-  const fields = ["days", "hours", "minutes", "seconds"];
+  /* REGISTRATION CONFIGURATION */
 
-  function tick() {
-    const remaining = Math.max(0, deadline - Date.now());
+  const REGISTRATION_URL =
+    "https://forms.gle/vL8HYtRvsW2AZsU27";
+
+  // Registration closes at midnight after 14 January 2027.
+  const REGISTRATION_DEADLINE =
+    new Date("2027-01-15T00:00:00+05:30").getTime();
+
+  /* COUNTDOWN */
+
+  const timerFields = [
+    "days",
+    "hours",
+    "minutes",
+    "seconds"
+  ];
+
+  const registerLinks = document.querySelectorAll(
+    'a[href*="forms.gle"]'
+  );
+
+  function closeRegistration() {
+    registerLinks.forEach(link => {
+      link.classList.add("closed");
+      link.setAttribute("aria-disabled", "true");
+      link.setAttribute("title", "Registration is closed");
+
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        alert("Registration for DAKOR Season 01 is closed.");
+      });
+    });
+
+    const timerLabel = document.querySelector(
+      ".timer-wrap > p"
+    );
+
+    if (timerLabel) {
+      timerLabel.textContent = "REGISTRATIONS CLOSED";
+    }
+
+    const timer = document.querySelector(".timer");
+
+    if (timer) {
+      timerFields.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = "00";
+      });
+    }
+  }
+
+  function updateCountdown() {
+    const remaining = REGISTRATION_DEADLINE - Date.now();
+
+    if (remaining <= 0) {
+      closeRegistration();
+      return;
+    }
 
     const values = [
       Math.floor(remaining / 86400000),
@@ -15,60 +69,91 @@
       Math.floor((remaining % 60000) / 1000)
     ];
 
-    fields.forEach((id, index) => {
+    timerFields.forEach((id, index) => {
       const element = document.getElementById(id);
+
       if (element) {
-        element.textContent = String(values[index]).padStart(2, "0");
+        element.textContent =
+          String(values[index]).padStart(2, "0");
       }
     });
-
-    if (remaining === 0) {
-      document.querySelectorAll('a[href*="forms.gle"]').forEach(link => {
-        link.classList.add("closed");
-        link.setAttribute("aria-disabled", "true");
-
-        link.addEventListener("click", event => {
-          event.preventDefault();
-          alert("Registration is closed.");
-        });
-      });
-    }
   }
 
-  tick();
-  setInterval(tick, 1000);
+  updateCountdown();
 
-  // Mobile navigation
-  const menu = document.getElementById("menuBtn");
-  const nav = document.getElementById("nav");
+  const countdownInterval = setInterval(() => {
+    if (Date.now() >= REGISTRATION_DEADLINE) {
+      clearInterval(countdownInterval);
+    }
 
-  menu?.addEventListener("click", () => {
-    nav?.classList.toggle("open");
-  });
+    updateCountdown();
+  }, 1000);
 
-  nav?.querySelectorAll("a").forEach(link => {
-    link.addEventListener("click", () => {
-      nav.classList.remove("open");
+  /* MOBILE NAVIGATION */
+
+  const menuButton = document.getElementById("menuBtn");
+  const navigation = document.getElementById("nav");
+
+  if (menuButton && navigation) {
+    menuButton.addEventListener("click", () => {
+      const isOpen = navigation.classList.toggle("open");
+
+      menuButton.setAttribute(
+        "aria-expanded",
+        String(isOpen)
+      );
     });
-  });
 
-  // Poster popup: show for 2 seconds
-  const popup = document.getElementById("posterPop");
-  const closeButton = document.getElementById("closePoster");
+    navigation.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
+        navigation.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+      });
+    });
+
+    document.addEventListener("click", event => {
+      if (
+        !navigation.contains(event.target) &&
+        !menuButton.contains(event.target)
+      ) {
+        navigation.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  /* POSTER POPUP */
+
+  const posterPopup = document.getElementById("posterPop");
+  const closePoster = document.getElementById("closePoster");
 
   function hidePoster() {
-    popup?.classList.remove("show");
-    popup?.setAttribute("aria-hidden", "true");
+    if (!posterPopup) return;
+
+    posterPopup.classList.remove("show");
+    posterPopup.setAttribute("aria-hidden", "true");
   }
 
-  if (popup) {
-    setTimeout(() => {
-      popup.classList.add("show");
-      popup.setAttribute("aria-hidden", "false");
+  if (posterPopup) {
+    window.setTimeout(() => {
+      posterPopup.classList.add("show");
+      posterPopup.setAttribute("aria-hidden", "false");
 
-      setTimeout(hidePoster, 2000);
+      // Automatically close after 2 seconds.
+      window.setTimeout(hidePoster, 2000);
     }, 700);
   }
 
-  closeButton?.addEventListener("click", hidePoster);
+  if (closePoster) {
+    closePoster.addEventListener("click", hidePoster);
+  }
+
+  /* ESCAPE KEY */
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      hidePoster();
+    }
+  });
+
 })();
